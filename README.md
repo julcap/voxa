@@ -1,6 +1,6 @@
 # Voxa
 
-Hold a hotkey, speak, release — clean text appears wherever your cursor is. An open-source take on Wispr Flow. See [docs/FEATURES.md](docs/FEATURES.md) for the research, [docs/ROADMAP.md](docs/ROADMAP.md) for the plan and [docs/LINUX.md](docs/LINUX.md) for the Linux plan.
+Hold a hotkey, speak, release — clean text appears wherever your cursor is. Open source and fully local. See [docs/FEATURES.md](docs/FEATURES.md) for the features, [docs/ROADMAP.md](docs/ROADMAP.md) for the plan and [docs/LINUX.md](docs/LINUX.md) for the Linux plan.
 
 This is the cross-platform Electron app (status: v0.1 prototype, developed on macOS). A native macOS app is a separate project: [julcap/voxa-mac](https://github.com/julcap/voxa-mac).
 
