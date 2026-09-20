@@ -22,7 +22,21 @@ type CleanSettings = {
 
 type SttModel = { file: string; url: string; note: string };
 
-type EngineStatus = { binary: string | null; models: Record<string, boolean>; vad: boolean };
+// What index.js needs from a speech engine. WhisperServer (loopback child process) is the only
+// implementation today; an in-process ONNX engine slots in behind this (docs/LINUX.md, L1).
+interface SttBackend {
+  /** Load the model. Idempotent; resolves when transcribe() can run without a cold start. */
+  start(): Promise<void>;
+  /** wav: 16 kHz mono 16-bit PCM. language is what the engine detected, by English name ("spanish"). */
+  transcribeDetailed(
+    wav: Buffer,
+    opts?: { language?: string; prompt?: string; signal?: AbortSignal },
+  ): Promise<{ text: string; language: string | null }>;
+  /** Release the model / kill the child. A later start() or transcribe() reloads it. */
+  stop(): void;
+}
+
+type EngineStatus ={ binary: string | null; models: Record<string, boolean>; vad: boolean };
 
 // The overlay pill's states.
 type Status = 'idle' | 'listening' | 'processing' | 'done' | 'error';

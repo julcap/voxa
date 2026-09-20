@@ -3,8 +3,8 @@ const path = require('path');
 
 const settingsStore = require('./settings');
 const { HotkeyMatcher, startGlobalHook, namesToCodes, PRESETS } = require('./hotkey');
-const { WhisperServer, findBinary, engineStatus, dictionaryPrompt } = require('./stt');
-const { STT_MODELS, VAD_MODEL, modelPath } = require('./models');
+const { createBackend, engineStatus, dictionaryPrompt } = require('./stt');
+const { STT_MODELS } = require('./models');
 const { isLoopbackUrl } = require('./net');
 const { clean } = require('./cleanup');
 const { insertText } = require('./inject');
@@ -15,6 +15,7 @@ const { DictationSession } = require('./session');
 let settings;
 let tray, recorderWin, overlayWin, settingsWin;
 let stopHook = null;
+/** @type {SttBackend | null} */
 let whisper = null;
 let lastTranscript = '';
 let pressApp = Promise.resolve(null);
@@ -81,6 +82,7 @@ function setStatus(status, message = '') {
 
 // Resolves true if text was inserted, false if there was nothing to insert.
 async function runPipeline(audio, signal) {
+  if (!whisper) throw new Error('Speech engine not started');
   const { text: raw, language } = await whisper.transcribeDetailed(audio, {
     language: settings.language,
     prompt: dictionaryPrompt(settings.dictionary),
@@ -123,12 +125,7 @@ ipcMain.handle('settings:save', (_e, incoming) => {
 
 function startEngine() {
   whisper?.stop();
-  whisper = new WhisperServer({
-    binary: findBinary(settings.stt.binary),
-    model: modelPath(STT_MODELS[settings.stt.model].file),
-    vad: modelPath(VAD_MODEL.file),
-    threads: Math.max(2, Math.min(8, require('os').cpus().length - 2)),
-  });
+  whisper = createBackend(settings, { threads: Math.max(2, Math.min(8, require('os').cpus().length - 2)) });
   tray?.setToolTip('Voxa — loading speech model…');
   whisper.start().then(
     () => tray?.setToolTip(TOOLTIP),

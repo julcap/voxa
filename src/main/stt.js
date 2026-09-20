@@ -154,7 +154,22 @@ class WhisperServer extends EventEmitter {
   }
 }
 
+/**
+ * The one place that decides which speech engine runs.
+ * @param {Settings} settings
+ * @param {{ threads?: number }} [opts]
+ * @returns {SttBackend}
+ */
+function createBackend(settings, { threads } = {}) {
+  return new WhisperServer({
+    binary: findBinary(settings.stt.binary),
+    model: modelPath(STT_MODELS[settings.stt.model].file),
+    vad: modelPath(VAD_MODEL.file),
+    threads,
+  });
+}
+
 // Whisper prompt = prior context; a glossary steers spelling of names/jargon.
 const dictionaryPrompt = (words) => (words.length ? `Glossary: ${words.join(', ')}.` : '');
 
-module.exports = { WhisperServer, findBinary, engineStatus, dictionaryPrompt };
+module.exports = { WhisperServer, createBackend, findBinary, engineStatus, dictionaryPrompt };

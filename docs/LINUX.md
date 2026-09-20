@@ -74,6 +74,8 @@ Default stays **rules only**. For the optional LLM pass, use an in-process llama
 
 The three bugs found in the v0.1 review (the `busy` lock-up, language-blind filler removal, the overlay flash race) affected every platform and were fixed before L1 (**done 2026-09-21**): the state logic now lives in `src/main/session.js` with watchdogs, and cleanup rules are per language using the language Whisper detects.
 
+**L1, first half done (2026-09-21):** `SttBackend` (in `src/types.d.ts`) is the contract `index.js` depends on, and `createBackend()` in `stt.js` is the one place that picks the engine. `WhisperServer` is the only implementation. The interface still takes a WAV `Buffer`; if the ONNX engine wants raw Float32, change it when L0 shows what it needs. Remaining for L1: the in-process engine itself, which is blocked on L0.
+
 ## TypeScript
 
 Step 1 is in place (2026-09-21): `tsconfig.json` runs `tsc` with `checkJs` over the plain-JS sources, using JSDoc and the shared types in `src/types.d.ts`; run `npm run typecheck`. Step 2 is to convert to real `.ts` at the start of **L1** (STT backend interface), when packaging needs a build step anyway.
