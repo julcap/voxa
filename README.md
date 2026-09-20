@@ -3,9 +3,13 @@
 [![CI](https://github.com/julcap/voxa/actions/workflows/ci.yml/badge.svg)](https://github.com/julcap/voxa/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Hold a hotkey, speak, release — clean text appears wherever your cursor is. Open source and fully local. See [docs/FEATURES.md](docs/FEATURES.md) for the features, [docs/ROADMAP.md](docs/ROADMAP.md) for the plan and [docs/LINUX.md](docs/LINUX.md) for the Linux plan.
+Private, open-source voice dictation for the desktop. Hold a hotkey, speak, release, and clean text appears wherever your cursor is. Everything runs on your own machine.
 
-This is the cross-platform Electron app (status: v0.1 prototype, developed on macOS). A native macOS app is a separate project: [julcap/voxa-mac](https://github.com/julcap/voxa-mac).
+## Why Voxa
+
+Voxa exists because I wanted dictation that is private, that runs on Linux, and that is open source, and I could not find a tool that met all three. Speech recognition and text cleanup happen locally, so your voice and your words never leave your computer. Linux is a first-class target rather than an afterthought. The code is open under the MIT license, so you can read exactly what it does, verify the privacy claims, and change it.
+
+This repository is the cross-platform Electron app (status: v0.1 prototype, developed on macOS, with Linux being finished next). A native macOS app is a separate project: [julcap/voxa-mac](https://github.com/julcap/voxa-mac). See [docs/FEATURES.md](docs/FEATURES.md) for the features, [docs/ROADMAP.md](docs/ROADMAP.md) for the plan and [docs/LINUX.md](docs/LINUX.md) for the Linux plan.
 
 ## Privacy: everything is local
 

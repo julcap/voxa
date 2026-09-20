@@ -1,7 +1,7 @@
 {
   "name": "voxa",
   "version": "0.1.0",
-  "description": "Hold a hotkey, speak, and clean text appears wherever your cursor is.",
+  "description": "Private, open-source voice dictation for the desktop. Runs entirely on your machine.",
   "main": "src/main/index.js",
   "license": "MIT",
   "author": "Julian Capilla",
