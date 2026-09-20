@@ -1,6 +1,6 @@
 # Linux plan (Electron app)
 
-Written 2026-09-21. Status: plan only, nothing implemented. The Mac app is a separate native project (`../../voxa-mac`); this Electron app is the cross-platform build, so Linux is where it needs to be finished.
+Written 2026-09-21. Status: plan only, nothing implemented. The Mac app is a separate native project ([julcap/voxa-mac](https://github.com/julcap/voxa-mac)); this Electron app is the cross-platform build, so Linux is where it needs to be finished.
 
 ## What "no external servers" means here
 
