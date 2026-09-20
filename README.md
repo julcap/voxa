@@ -1,6 +1,8 @@
 # Voxa
 
-Hold a hotkey, speak, release — clean text appears wherever your cursor is. An open-source take on Wispr Flow. See [docs/FEATURES.md](docs/FEATURES.md) for the research and [docs/ROADMAP.md](docs/ROADMAP.md) for the plan.
+Hold a hotkey, speak, release — clean text appears wherever your cursor is. An open-source take on Wispr Flow. See [docs/FEATURES.md](docs/FEATURES.md) for the research, [docs/ROADMAP.md](docs/ROADMAP.md) for the plan and [docs/LINUX.md](docs/LINUX.md) for the Linux plan.
+
+This is the cross-platform Electron app (status: v0.1 prototype, developed on macOS). A native macOS app is a separate project: [julcap/voxa-mac](https://github.com/julcap/voxa-mac).
 
 ## Privacy: everything is local
 
@@ -32,7 +34,7 @@ Settings → Cleanup → *Local LLM*. With Ollama running: `ollama pull qwen2.5:
 Grant **Microphone** and **Accessibility** to the app that launches it (Terminal / iTerm / Electron in dev). The tray tooltip says "waiting for Accessibility permission" until it's granted; no restart needed.
 
 ### Linux
-X11 only for now (`xdotool` required). Wayland is on the roadmap.
+Prototype support only: X11 sessions, with `whisper-server` and `xdotool` installed separately (no Linux binaries are bundled yet). Wayland hotkeys and insertion, a bundled engine and AppImage/deb packaging are planned in [docs/LINUX.md](docs/LINUX.md). On stock GNOME the tray icon needs the AppIndicator extension.
 
 ## How it's laid out
 
@@ -40,13 +42,17 @@ X11 only for now (`xdotool` required). Wayland is on the roadmap.
 src/main/index.js     tray, windows, wires the session to STT → clean → insert
 src/main/hotkey.js    push-to-talk state machine + global key hook (uiohook-napi)
 src/main/session.js   dictation state machine (idle → recording → processing) with watchdogs; Electron-free, unit tested
-src/main/stt.js       whisper-server process manager + client (local, model kept warm)
+src/main/stt.js       speech engine behind the SttBackend interface; WhisperServer = whisper-server process manager + client (local, model kept warm)
 src/main/net.js       loopback-only fetch guard (the "data stays local" enforcement)
 src/main/models.js    open-weight model catalog (whisper GGML + Silero VAD)
+src/main/paths.js     Electron-free user-data / models folder lookup (shared with scripts)
+src/main/wav.js       16-bit mono WAV encoder
 src/main/cleanup.js   rule-based cleanup, optional local-LLM pass, snippets
 src/main/inject.js    clipboard + synthesised paste, clipboard restore
+src/main/activeApp.js frontmost-app name for tone hints (macOS only for now)
 src/main/settings.js  settings store (plain JSON, no secrets exist)
 src/renderer/         recorder (hidden; mic → 16 kHz WAV), overlay pill, settings UI
+src/types.d.ts        shared JSDoc types (SttBackend, Settings, …)
 ```
 
 ## Test
@@ -57,3 +63,7 @@ npm run typecheck                             # tsc over the JS sources (JSDoc t
 node scripts/e2e.js turbo                     # macOS: `say` speech → whisper-server → cleanup, incl. silence check
 npx electron scripts/selftest-recorder.js     # real recorder code → WAV → whisper, no mic needed
 ```
+
+## License
+
+[MIT](LICENSE) © 2026 Julian Capilla. The models Voxa downloads are separate works under their own licenses: OpenAI Whisper (MIT, via whisper.cpp GGML conversions) and Silero VAD (MIT).

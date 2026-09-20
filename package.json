@@ -4,6 +4,11 @@
   "description": "Hold a hotkey, speak, and clean text appears wherever your cursor is.",
   "main": "src/main/index.js",
   "license": "MIT",
+  "author": "Julian Capilla",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/julcap/voxa.git"
+  },
   "engines": {
     "node": ">=22"
   },
