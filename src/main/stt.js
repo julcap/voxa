@@ -48,8 +48,9 @@ function freePort() {
     const s = net.createServer();
     s.on('error', reject);
     s.listen(0, '127.0.0.1', () => {
-      const { port } = s.address();
-      s.close(() => resolve(port));
+      const address = s.address();
+      if (!address || typeof address === 'string') return reject(new Error('Could not reserve a loopback port'));
+      s.close(() => resolve(address.port));
     });
   });
 }
@@ -115,21 +116,35 @@ class WhisperServer extends EventEmitter {
     throw new Error('whisper-server did not become ready in time');
   }
 
-  // wav: Buffer of 16 kHz mono 16-bit PCM WAV
-  async transcribe(wav, { language = 'auto', prompt = '' } = {}) {
+  /**
+   * @param {Buffer} wav 16 kHz mono 16-bit PCM WAV
+   * @param {{ language?: string, prompt?: string, signal?: AbortSignal }} [opts]
+   * @returns {Promise<{ text: string, language: string | null }>} language is what Whisper detected,
+   *   by English name ("spanish")
+   */
+  async transcribeDetailed(wav, { language = 'auto', prompt = '', signal } = {}) {
     await this.start();
     const form = new FormData();
-    form.append('file', new Blob([wav], { type: 'audio/wav' }), 'audio.wav');
-    form.append('response_format', 'json');
+    form.append('file', new Blob([/** @type {any} */ (wav)], { type: 'audio/wav' }), 'audio.wav');
+    form.append('response_format', 'verbose_json'); // plain "json" omits the detected language
     form.append('temperature', '0');
     form.append('language', language);
     if (prompt) form.append('prompt', prompt);
 
-    const res = await localFetch(`http://127.0.0.1:${this.port}/inference`, { method: 'POST', body: form });
+    const res = await localFetch(`http://127.0.0.1:${this.port}/inference`, { method: 'POST', body: form, signal });
     if (!res.ok) throw new Error(`Transcription failed (${res.status}): ${(await res.text()).slice(0, 200)}`);
     const json = await res.json();
     if (json.error) throw new Error(`Transcription failed: ${json.error}`);
-    return (json.text || '').replace(/\s+/g, ' ').trim();
+    return { text: (json.text || '').replace(/\s+/g, ' ').trim(), language: json.language || null };
+  }
+
+  /**
+   * @param {Buffer} wav
+   * @param {{ language?: string, prompt?: string, signal?: AbortSignal }} [opts]
+   * @returns {Promise<string>}
+   */
+  async transcribe(wav, opts) {
+    return (await this.transcribeDetailed(wav, opts)).text;
   }
 
   stop() {

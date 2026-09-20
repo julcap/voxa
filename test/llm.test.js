@@ -16,12 +16,13 @@ function mockLlm(reply) {
   });
   return new Promise((resolve) =>
     server.listen(0, '127.0.0.1', () =>
-      resolve({ url: `http://127.0.0.1:${server.address().port}/v1`, close: () => server.close(), body: () => lastBody }),
+      resolve({ url: `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}/v1`, close: () => server.close(), body: () => lastBody }),
     ),
   );
 }
 
 const settings = (baseUrl) => ({
+  language: 'en',
   cleanup: { mode: 'local-llm', baseUrl, model: 'test' },
   dictionary: ['Kubernetes'],
   snippets: [],

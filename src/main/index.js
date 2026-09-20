@@ -9,18 +9,15 @@ const { isLoopbackUrl } = require('./net');
 const { clean } = require('./cleanup');
 const { insertText } = require('./inject');
 const { getActiveAppName } = require('./activeApp');
+const { DictationSession } = require('./session');
 
-const MIN_HOLD_MS = 300; // shorter than this = accidental tap, discard
-
+/** @type {Settings} */
 let settings;
 let tray, recorderWin, overlayWin, settingsWin;
 let stopHook = null;
 let whisper = null;
 let lastTranscript = '';
-let pressedAt = 0;
 let pressApp = Promise.resolve(null);
-let busy = false; // transcribing/inserting
-let recording = false; // hotkey currently held
 
 const matcher = new HotkeyMatcher();
 
@@ -80,73 +77,35 @@ function setStatus(status, message = '') {
   overlayWin.showInactive();
 }
 
-function flash(status, message, ms = 1800) {
-  setStatus(status, message);
-  setTimeout(() => !busy && setStatus('idle'), ms);
-}
-
 // ---------- dictation pipeline ----------
 
-function onPress() {
-  if (busy || recording) return;
-  recording = true;
-  pressedAt = Date.now();
-  pressApp = getActiveAppName(); // resolve while the user speaks
-  recorderWin.webContents.send('rec', { cmd: 'start' });
-  setStatus('listening');
+// Resolves true if text was inserted, false if there was nothing to insert.
+async function runPipeline(audio, signal) {
+  const { text: raw, language } = await whisper.transcribeDetailed(audio, {
+    language: settings.language,
+    prompt: dictionaryPrompt(settings.dictionary),
+    signal,
+  });
+  if (!raw) return false;
+  const text = await clean(raw, settings, { appName: await pressApp, language });
+  if (!text || signal.aborted) return false;
+  lastTranscript = text;
+  await insertText(text);
+  return true;
 }
 
-function onRelease() {
-  if (!recording) return;
-  recording = false;
-  const held = Date.now() - pressedAt;
-  const discard = held < MIN_HOLD_MS;
-  recorderWin.webContents.send('rec', { cmd: 'stop', discard });
-  if (discard) setStatus('idle');
-  else {
-    busy = true;
-    setStatus('processing');
-  }
-}
-
-function onCancel() {
-  if (!recording) return;
-  recording = false;
-  recorderWin.webContents.send('rec', { cmd: 'stop', discard: true });
-  setStatus('idle');
-}
-
-ipcMain.on('rec:audio', async (_e, arrayBuffer) => {
-  const audio = Buffer.from(arrayBuffer);
-  try {
-    const raw = await whisper.transcribe(audio, {
-      language: settings.language,
-      prompt: dictionaryPrompt(settings.dictionary),
-    });
-    if (!raw) throw new Error('__silent__');
-    const text = await clean(raw, settings, { appName: await pressApp });
-    lastTranscript = text;
-    await insertText(text);
-    busy = false;
-    flash('done', 'Inserted');
-  } catch (err) {
-    busy = false;
-    if (err.message === '__silent__') return setStatus('idle');
-    console.error('[pipeline]', err);
-    flash('error', err.message.slice(0, 80), 4000);
-  }
+const send = (msg) => recorderWin.webContents.send('rec', msg);
+const dictation = new DictationSession({
+  recorder: { start: () => send({ cmd: 'start' }), stop: (discard) => send({ cmd: 'stop', discard }) },
+  process: runPipeline,
+  onStatus: setStatus,
+  onError: (err) => console.error('[pipeline]', err),
 });
 
+ipcMain.on('rec:audio', (_e, arrayBuffer) => dictation.audio(Buffer.from(arrayBuffer)));
 // Recorder found silence / too-short audio and sent nothing.
-ipcMain.on('rec:empty', () => {
-  busy = false;
-  setStatus('idle');
-});
-
-ipcMain.on('rec:error', (_e, message) => {
-  busy = false;
-  flash('error', `Mic: ${message}`.slice(0, 80), 4000);
-});
+ipcMain.on('rec:empty', () => dictation.empty());
+ipcMain.on('rec:error', (_e, message) => dictation.micError(message));
 
 // ---------- settings IPC ----------
 
@@ -198,7 +157,7 @@ function createTray() {
   tray.setContextMenu(
     Menu.buildFromTemplate([
       { label: 'Settings…', click: openSettings },
-      { label: 'Copy last transcript', click: () => lastTranscript && clipboard.writeText(lastTranscript) },
+      { label: 'Copy last transcript', click: async () => lastTranscript && (await clipboard.writeText(lastTranscript)) },
       { type: 'separator' },
       { label: 'Quit Voxa', role: 'quit' },
     ]),
@@ -249,9 +208,11 @@ app.whenReady().then(async () => {
   createOverlay();
   createTray();
 
-  matcher.on('press', onPress);
-  matcher.on('release', onRelease);
-  matcher.on('cancel', onCancel);
+  matcher.on('press', () => {
+    if (dictation.press()) pressApp = getActiveAppName(); // resolve while the user speaks
+  });
+  matcher.on('release', () => dictation.release());
+  matcher.on('cancel', () => dictation.cancel());
   applyHotkey();
   startHookWhenReady();
 
@@ -261,5 +222,6 @@ app.whenReady().then(async () => {
 app.on('window-all-closed', (e) => e.preventDefault()); // tray app: stay alive
 app.on('will-quit', () => {
   stopHook?.();
+  dictation.dispose();
   whisper?.stop();
 });
