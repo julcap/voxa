@@ -6,6 +6,11 @@ const { execFile } = require('child_process');
 // This is what makes it work in every app (unlike per-key typing, it's instant
 // and handles unicode). Native keystroke injection replaces the shell-outs in v1.
 
+/**
+ * @param {string} cmd
+ * @param {string[]} args
+ * @returns {Promise<void>}
+ */
 const run = (cmd, args) =>
   new Promise((resolve, reject) =>
     execFile(cmd, args, { timeout: 5000 }, (err, _out, stderr) =>
@@ -31,14 +36,16 @@ function sendPasteShortcut() {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Electron's clipboard API is promise-based (since v44): every call must be awaited,
+// or the paste keystroke can fire before the text is on the clipboard.
 async function insertText(text) {
-  const previous = clipboard.readText();
-  clipboard.writeText(text);
+  const previous = await clipboard.readText();
+  await clipboard.writeText(text);
   try {
     await sendPasteShortcut();
     await sleep(200); // let the target app read the clipboard before we restore it
   } finally {
-    clipboard.writeText(previous);
+    await clipboard.writeText(previous);
   }
 }
 
