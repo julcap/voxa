@@ -1,5 +1,8 @@
 # Voxa
 
+[![CI](https://github.com/julcap/voxa/actions/workflows/ci.yml/badge.svg)](https://github.com/julcap/voxa/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Hold a hotkey, speak, release — clean text appears wherever your cursor is. Open source and fully local. See [docs/FEATURES.md](docs/FEATURES.md) for the features, [docs/ROADMAP.md](docs/ROADMAP.md) for the plan and [docs/LINUX.md](docs/LINUX.md) for the Linux plan.
 
 This is the cross-platform Electron app (status: v0.1 prototype, developed on macOS). A native macOS app is a separate project: [julcap/voxa-mac](https://github.com/julcap/voxa-mac).
@@ -63,6 +66,10 @@ npm run typecheck                             # tsc over the JS sources (JSDoc t
 node scripts/e2e.js turbo                     # macOS: `say` speech → whisper-server → cleanup, incl. silence check
 npx electron scripts/selftest-recorder.js     # real recorder code → WAV → whisper, no mic needed
 ```
+
+## Contributing
+
+Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). The one hard rule: no data leaves the device. Please report security problems privately, as described in [SECURITY.md](SECURITY.md). Everyone taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md). Changes are tracked in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 
