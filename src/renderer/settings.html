@@ -1,0 +1,63 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+<title>Voxa Settings</title>
+<style>
+  body { font: 14px -apple-system, system-ui, sans-serif; margin: 0; padding: 20px 24px; color: #18181b; }
+  @media (prefers-color-scheme: dark) { body { background: #18181b; color: #fafafa; } input, select, textarea { background: #27272a; color: inherit; border-color: #3f3f46 !important; } code { background: #27272a !important; } }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #71717a; margin: 24px 0 8px; }
+  label { display: block; margin: 10px 0 4px; font-weight: 500; }
+  input[type=text], select, textarea { width: 100%; box-sizing: border-box; padding: 7px 9px; border: 1px solid #d4d4d8; border-radius: 6px; font: inherit; }
+  textarea { min-height: 80px; font-family: ui-monospace, monospace; font-size: 12px; }
+  code { background: #f4f4f5; padding: 1px 5px; border-radius: 4px; }
+  .hint { color: #71717a; font-size: 12px; margin-top: 3px; }
+  .row { display: flex; align-items: center; gap: 8px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; }
+  .ok { background: #dcfce7; color: #166534; } .bad { background: #fee2e2; color: #991b1b; }
+  .local { background: #eef2ff; color: #3730a3; padding: 8px 12px; border-radius: 8px; font-size: 13px; }
+  button { margin-top: 24px; padding: 8px 18px; border: 0; border-radius: 6px; background: #6366f1; color: white; font: inherit; cursor: pointer; }
+  #saved { margin-left: 12px; color: #22c55e; opacity: 0; transition: opacity .3s; }
+</style>
+
+<div class="local">🔒 Everything runs on this device. Audio and text never leave your computer.</div>
+
+<h2>Speech engine (whisper.cpp)</h2>
+<div class="row"><span>Engine binary</span><span id="binStatus" class="badge"></span></div>
+<div class="hint" id="binHelp"></div>
+<label>Model</label>
+<select id="model"></select>
+<div class="hint" id="modelHelp"></div>
+<label>Language</label>
+<select id="language">
+  <option value="auto">Auto-detect</option>
+  <option value="en">English</option><option value="es">Spanish</option><option value="fr">French</option>
+  <option value="de">German</option><option value="pt">Portuguese</option><option value="it">Italian</option>
+  <option value="nl">Dutch</option><option value="ja">Japanese</option><option value="zh">Chinese</option>
+</select>
+
+<h2>Hotkey</h2>
+<label>Hold to dictate</label>
+<select id="hotkey"></select>
+<div class="hint">Hold, speak, release. Tapping it, or pressing another key while held, is ignored.</div>
+
+<h2>Cleanup</h2>
+<label>Mode</label>
+<select id="cleanupMode">
+  <option value="rules">Rules only — instant (fillers, stutters, capitalisation)</option>
+  <option value="local-llm">Local LLM — also fixes self-corrections &amp; tone (slower)</option>
+</select>
+<div id="llmBox" hidden>
+  <label>Local server URL (loopback only)</label><input type="text" id="llmUrl" />
+  <label>Model name</label><input type="text" id="llmModel" />
+  <div class="hint">Ollama: <code>ollama pull qwen2.5:3b</code>. Small, fast models work best; large ones add latency.</div>
+</div>
+
+<h2>Personal dictionary</h2>
+<textarea id="dictionary" placeholder="One word or name per line"></textarea>
+
+<h2>Snippets</h2>
+<textarea id="snippets" placeholder="my email => me@example.com"></textarea>
+<div class="hint">Say the trigger phrase; it expands to the text. One per line: <code>trigger => text</code></div>
+
+<button id="save">Save</button><span id="saved">Saved</span>
+<script src="settings.js"></script>

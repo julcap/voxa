@@ -1,0 +1,85 @@
+const $ = (id) => document.getElementById(id);
+let models = {};
+let engine = {};
+
+const lines = (s) => s.split('\n').map((l) => l.trim()).filter(Boolean);
+
+function parseSnippets(s) {
+  return lines(s)
+    .map((l) => {
+      const i = l.indexOf('=>');
+      return i < 0 ? null : { trigger: l.slice(0, i).trim(), text: l.slice(i + 2).trim() };
+    })
+    .filter((x) => x && x.trigger && x.text);
+}
+
+function badge(el, ok, text) {
+  el.textContent = text;
+  el.className = `badge ${ok ? 'ok' : 'bad'}`;
+}
+
+function renderEngine() {
+  badge($('binStatus'), !!engine.binary, engine.binary ? 'found' : 'not found');
+  $('binHelp').innerHTML = engine.binary
+    ? `<code>${engine.binary}</code>`
+    : 'Install whisper.cpp: <code>brew install whisper-cpp</code> (Mac) — Windows/Linux builds ship with the release installers.';
+  const name = $('model').value;
+  const have = engine.models[name];
+  $('modelHelp').innerHTML = have
+    ? `${models[name].note} — <span class="badge ok">downloaded</span>`
+    : `${models[name].note} — <span class="badge bad">missing</span> Run <code>npm run model -- ${name}</code>`;
+}
+
+function syncCleanupUi() {
+  $('llmBox').hidden = $('cleanupMode').value !== 'local-llm';
+}
+
+async function load() {
+  const res = await window.voxa.getSettings();
+  const s = res.settings;
+  models = res.models;
+  engine = res.engine;
+
+  $('model').innerHTML = Object.entries(models)
+    .map(([k, m]) => `<option value="${k}">${k} — ${m.note}</option>`)
+    .join('');
+  $('model').value = s.stt.model;
+
+  $('hotkey').innerHTML = Object.entries(res.presets)
+    .map(([label, keys]) => `<option value='${JSON.stringify(keys)}'>${label}</option>`)
+    .join('');
+  const current = JSON.stringify(s.hotkey);
+  if (![...$('hotkey').options].some((o) => o.value === current)) {
+    $('hotkey').add(new Option(`Custom (${s.hotkey.join(' + ')})`, current));
+  }
+  $('hotkey').value = current;
+
+  $('language').value = s.language;
+  $('cleanupMode').value = s.cleanup.mode;
+  $('llmUrl').value = s.cleanup.baseUrl;
+  $('llmModel').value = s.cleanup.model;
+  $('dictionary').value = s.dictionary.join('\n');
+  $('snippets').value = s.snippets.map((x) => `${x.trigger} => ${x.text}`).join('\n');
+  syncCleanupUi();
+  renderEngine();
+}
+
+$('model').addEventListener('change', renderEngine);
+$('cleanupMode').addEventListener('change', syncCleanupUi);
+
+$('save').addEventListener('click', async () => {
+  const res = await window.voxa.saveSettings({
+    hotkey: JSON.parse($('hotkey').value),
+    language: $('language').value,
+    stt: { model: $('model').value, binary: '' },
+    cleanup: { mode: $('cleanupMode').value, baseUrl: $('llmUrl').value.trim(), model: $('llmModel').value.trim() },
+    dictionary: lines($('dictionary').value),
+    snippets: parseSnippets($('snippets').value),
+  });
+  engine = res.engine;
+  renderEngine();
+  $('saved').style.opacity = 1;
+  setTimeout(() => ($('saved').style.opacity = 0), 1500);
+});
+
+load();

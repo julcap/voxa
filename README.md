@@ -1,0 +1,57 @@
+# Voxa
+
+Hold a hotkey, speak, release — clean text appears wherever your cursor is. An open-source take on Wispr Flow. See [docs/FEATURES.md](docs/FEATURES.md) for the research and [docs/ROADMAP.md](docs/ROADMAP.md) for the plan.
+
+## Privacy: everything is local
+
+Audio, transcripts, and settings never leave your machine. There are no API keys, accounts, telemetry, or cloud models.
+
+- **Speech-to-text:** [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (`whisper-server`) runs as a child process bound to `127.0.0.1` on a random port, with the model kept warm in memory.
+- **Cleanup:** local rules by default; optionally a local LLM (Ollama / llama.cpp) for self-corrections and tone.
+- **Enforced in code, not just by convention:** every request the app makes goes through `localFetch`, which rejects non-loopback hosts (and refuses redirects). Renderer windows have a network filter that cancels any non-loopback http(s)/ws(s) request. Both are unit tested.
+- The only network use is a **one-time download of open model weights** from Hugging Face (`npm run model`) — no user data is sent. For air-gapped machines, copy the `.bin` files into the models folder by hand.
+
+## Run
+
+```sh
+nvm use                      # Node 22+ (.nvmrc)
+brew install whisper-cpp     # macOS dev; Win/Linux binaries will be bundled in releases
+npm install
+npm run model -- turbo       # ~570 MB, best accuracy. Also: small (~190 MB), base (~60 MB)
+npm start
+```
+
+Click into any text field, **hold Right Cmd** (Mac) / **Right Ctrl** (Win/Linux), speak, and release.
+
+Models live in `~/Library/Application Support/voxa/models` (Mac), `%APPDATA%\voxa\models` (Win), `~/.config/voxa/models` (Linux).
+
+### Optional: local LLM cleanup
+Settings → Cleanup → *Local LLM*. With Ollama running: `ollama pull qwen2.5:3b`. Use a small, fast model — big ones add seconds of latency. Output that looks wrong (much longer/shorter than the input) is discarded in favour of the rule-based result.
+
+### macOS permissions
+Grant **Microphone** and **Accessibility** to the app that launches it (Terminal / iTerm / Electron in dev). The tray tooltip says "waiting for Accessibility permission" until it's granted; no restart needed.
+
+### Linux
+X11 only for now (`xdotool` required). Wayland is on the roadmap.
+
+## How it's laid out
+
+```
+src/main/index.js     tray, windows, dictation pipeline (press → record → STT → clean → insert)
+src/main/hotkey.js    push-to-talk state machine + global key hook (uiohook-napi)
+src/main/stt.js       whisper-server process manager + client (local, model kept warm)
+src/main/net.js       loopback-only fetch guard (the "data stays local" enforcement)
+src/main/models.js    open-weight model catalog (whisper GGML + Silero VAD)
+src/main/cleanup.js   rule-based cleanup, optional local-LLM pass, snippets
+src/main/inject.js    clipboard + synthesised paste, clipboard restore
+src/main/settings.js  settings store (plain JSON, no secrets exist)
+src/renderer/         recorder (hidden; mic → 16 kHz WAV), overlay pill, settings UI
+```
+
+## Test
+
+```sh
+npm test                                      # unit tests (hotkeys, cleanup, loopback guard, mock local LLM)
+node scripts/e2e.js turbo                     # macOS: `say` speech → whisper-server → cleanup, incl. silence check
+npx electron scripts/selftest-recorder.js     # real recorder code → WAV → whisper, no mic needed
+```

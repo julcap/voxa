@@ -1,0 +1,19 @@
+{
+  "name": "voxa",
+  "version": "0.1.0",
+  "description": "Hold a hotkey, speak, and clean text appears wherever your cursor is.",
+  "main": "src/main/index.js",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "electron .",
+    "model": "node scripts/download-model.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "uiohook-napi": "^1.5.5"
+  },
+  "devDependencies": {
+    "electron": "^44.4.3"
+  }
+}

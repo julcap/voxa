@@ -1,0 +1,145 @@
+// On-device speech-to-text: runs whisper.cpp's `whisper-server` as a child
+// process bound to 127.0.0.1 and keeps the model loaded between dictations
+// (spawning a CLI per utterance would reload hundreds of MB every time).
+
+const { spawn } = require('child_process');
+const { EventEmitter } = require('events');
+const fs = require('fs');
+const net = require('net');
+const path = require('path');
+const { localFetch } = require('./net');
+const { STT_MODELS, VAD_MODEL, modelPath } = require('./models');
+
+const exe = process.platform === 'win32' ? 'whisper-server.exe' : 'whisper-server';
+
+function isExecutable(p) {
+  try {
+    fs.accessSync(p, fs.constants.X_OK);
+    return fs.statSync(p).isFile();
+  } catch {
+    return false;
+  }
+}
+
+// Order: explicit setting → env → bundled with the app → PATH / Homebrew.
+function findBinary(explicit) {
+  const dirs = (process.env.PATH || '').split(path.delimiter).concat(['/opt/homebrew/bin', '/usr/local/bin']);
+  const candidates = [
+    explicit,
+    process.env.WHISPER_SERVER,
+    process.resourcesPath && path.join(process.resourcesPath, 'bin', exe),
+    ...dirs.map((d) => path.join(d, exe)),
+  ].filter(Boolean);
+  return candidates.find(isExecutable) || null;
+}
+
+function engineStatus(settings) {
+  const models = {};
+  for (const [name, m] of Object.entries(STT_MODELS)) models[name] = fs.existsSync(modelPath(m.file));
+  return {
+    binary: findBinary(settings.stt.binary),
+    models,
+    vad: fs.existsSync(modelPath(VAD_MODEL.file)),
+  };
+}
+
+function freePort() {
+  return new Promise((resolve, reject) => {
+    const s = net.createServer();
+    s.on('error', reject);
+    s.listen(0, '127.0.0.1', () => {
+      const { port } = s.address();
+      s.close(() => resolve(port));
+    });
+  });
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+class WhisperServer extends EventEmitter {
+  // opts: { binary, model (file path), vad (file path|null), threads }
+  constructor(opts) {
+    super();
+    this.opts = opts;
+    this.proc = null;
+    this.port = 0;
+    this.starting = null;
+  }
+
+  start() {
+    if (!this.starting) {
+      this.starting = this.#launch().catch((err) => {
+        this.starting = null;
+        throw err;
+      });
+    }
+    return this.starting;
+  }
+
+  async #launch() {
+    const { binary, model, vad, threads = 4 } = this.opts;
+    if (!binary) throw new Error('whisper-server not found. Install whisper.cpp (brew install whisper-cpp) — see README.');
+    if (!fs.existsSync(model)) throw new Error(`Speech model missing: ${model}. Run "npm run model".`);
+
+    this.port = await freePort();
+    const args = ['-m', model, '--host', '127.0.0.1', '--port', String(this.port), '-nt', '-t', String(threads)];
+    if (vad && fs.existsSync(vad)) args.push('--vad', '--vad-model', vad);
+
+    const tail = [];
+    const proc = spawn(binary, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    proc.stderr.on('data', (d) => {
+      tail.push(...d.toString().split('\n').filter(Boolean));
+      tail.splice(0, Math.max(0, tail.length - 15));
+    });
+    let exited = false;
+    proc.on('exit', (code) => {
+      exited = true;
+      this.proc = null;
+      this.starting = null; // next transcribe() relaunches
+      this.emit('exit', code);
+    });
+    this.proc = proc;
+
+    const deadline = Date.now() + 90_000; // big models take a while on first load
+    while (Date.now() < deadline) {
+      if (exited) throw new Error(`whisper-server exited during startup:\n${tail.join('\n')}`);
+      try {
+        await localFetch(`http://127.0.0.1:${this.port}/`, { signal: AbortSignal.timeout(1000) });
+        this.emit('ready');
+        return;
+      } catch {
+        await sleep(250);
+      }
+    }
+    this.stop();
+    throw new Error('whisper-server did not become ready in time');
+  }
+
+  // wav: Buffer of 16 kHz mono 16-bit PCM WAV
+  async transcribe(wav, { language = 'auto', prompt = '' } = {}) {
+    await this.start();
+    const form = new FormData();
+    form.append('file', new Blob([wav], { type: 'audio/wav' }), 'audio.wav');
+    form.append('response_format', 'json');
+    form.append('temperature', '0');
+    form.append('language', language);
+    if (prompt) form.append('prompt', prompt);
+
+    const res = await localFetch(`http://127.0.0.1:${this.port}/inference`, { method: 'POST', body: form });
+    if (!res.ok) throw new Error(`Transcription failed (${res.status}): ${(await res.text()).slice(0, 200)}`);
+    const json = await res.json();
+    if (json.error) throw new Error(`Transcription failed: ${json.error}`);
+    return (json.text || '').replace(/\s+/g, ' ').trim();
+  }
+
+  stop() {
+    this.proc?.kill();
+    this.proc = null;
+    this.starting = null;
+  }
+}
+
+// Whisper prompt = prior context; a glossary steers spelling of names/jargon.
+const dictionaryPrompt = (words) => (words.length ? `Glossary: ${words.join(', ')}.` : '');
+
+module.exports = { WhisperServer, findBinary, engineStatus, dictionaryPrompt };

@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  html, body { margin: 0; background: transparent; overflow: hidden; font: 13px -apple-system, system-ui, sans-serif; }
+  #pill {
+    display: flex; align-items: center; gap: 10px; box-sizing: border-box;
+    width: 200px; height: 44px; padding: 0 16px; border-radius: 22px;
+    background: rgba(24, 24, 27, 0.92); color: #fafafa;
+  }
+  #dot { width: 10px; height: 10px; border-radius: 50%; background: #71717a; flex: none; }
+  .listening #dot { background: #ef4444; animation: pulse 1s infinite; }
+  .processing #dot { background: #f59e0b; animation: pulse 0.6s infinite; }
+  .done #dot { background: #22c55e; }
+  .error #dot { background: #ef4444; }
+  #label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @keyframes pulse { 50% { opacity: 0.35; } }
+</style>
+<div id="pill"><div id="dot"></div><div id="label"></div></div>
+<script>
+  const pill = document.getElementById('pill');
+  const label = document.getElementById('label');
+  const TEXT = { listening: 'Listening…', processing: 'Transcribing…', done: 'Inserted', error: 'Error' };
+  window.voxa.onStatus(({ status, message }) => {
+    pill.className = status;
+    label.textContent = message || TEXT[status] || '';
+  });
+</script>
