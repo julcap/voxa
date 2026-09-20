@@ -8,11 +8,19 @@ const { EventEmitter } = require('events');
 //        'cancel'  – another key was hit while held (a shortcut / AltGr char,
 //                    not dictation); stays suppressed until the combo is released
 class HotkeyMatcher extends EventEmitter {
+  /** @param {number[]} [combo] key codes that make up the hotkey */
   constructor(combo = []) {
     super();
+    /** @type {Set<number>} */
+    this.combo = new Set();
+    /** @type {Set<number>} keys currently held */
+    this.down = new Set();
+    this.active = false;
+    this.suppressed = false;
     this.setCombo(combo);
   }
 
+  /** @param {number[]} codes */
   setCombo(codes) {
     this.combo = new Set(codes);
     this.down = new Set();
@@ -20,6 +28,7 @@ class HotkeyMatcher extends EventEmitter {
     this.suppressed = false;
   }
 
+  /** @param {number} code */
   keydown(code) {
     this.down.add(code);
     if (this.combo.size === 0) return;
@@ -43,6 +52,7 @@ class HotkeyMatcher extends EventEmitter {
     }
   }
 
+  /** @param {number} code */
   keyup(code) {
     this.down.delete(code);
     if (this.active && this.combo.has(code)) {

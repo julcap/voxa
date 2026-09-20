@@ -14,9 +14,10 @@ async function download({ file, url }) {
   console.log(`↓ ${file}\n  ${url}`);
   const res = await fetch(url, { redirect: 'follow' });
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+  if (!res.body) throw new Error(`Empty response body for ${url}`);
   const total = Number(res.headers.get('content-length')) || 0;
   let got = 0, last = 0;
-  const body = Readable.fromWeb(res.body);
+  const body = Readable.fromWeb(/** @type {any} */ (res.body));
   body.on('data', (c) => {
     got += c.length;
     if (total && Date.now() - last > 1000) {

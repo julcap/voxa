@@ -4,6 +4,7 @@ const path = require('path');
 const { defaultCombo } = require('./hotkey');
 
 // No credentials of any kind: everything runs on this machine.
+/** @returns {Settings} */
 const DEFAULTS = () => ({
   hotkey: defaultCombo(),
   language: 'auto',
@@ -22,6 +23,7 @@ const DEFAULTS = () => ({
 
 const file = () => path.join(app.getPath('userData'), 'settings.json');
 
+/** @returns {Settings} */
 function load() {
   const d = DEFAULTS();
   let saved = {};
@@ -36,6 +38,7 @@ function load() {
   };
 }
 
+/** @param {Settings} s */
 function save(s) {
   fs.mkdirSync(path.dirname(file()), { recursive: true });
   fs.writeFileSync(file(), JSON.stringify(s, null, 2));

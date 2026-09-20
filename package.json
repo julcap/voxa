@@ -4,16 +4,21 @@
   "description": "Hold a hotkey, speak, and clean text appears wherever your cursor is.",
   "main": "src/main/index.js",
   "license": "MIT",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "electron .",
     "model": "node scripts/download-model.js",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "typecheck": "tsc -p ."
   },
   "dependencies": {
     "uiohook-napi": "^1.5.5"
   },
   "devDependencies": {
-    "electron": "^44.4.3"
+    "@types/node": "^22.20.4",
+    "electron": "^44.4.3",
+    "typescript": "^5.9.3"
   }
 }

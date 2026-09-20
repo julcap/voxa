@@ -1,6 +1,10 @@
+// Every id used here exists in settings.html, and the elements are inputs/selects/buttons.
+/** @param {string} id @returns {any} */
 const $ = (id) => document.getElementById(id);
+/** @type {Record<string, SttModel>} */
 let models = {};
-let engine = {};
+/** @type {EngineStatus} */
+let engine = { binary: null, models: {}, vad: false };
 
 const lines = (s) => s.split('\n').map((l) => l.trim()).filter(Boolean);
 
@@ -13,6 +17,7 @@ function parseSnippets(s) {
     .filter((x) => x && x.trigger && x.text);
 }
 
+/** @param {HTMLElement} el @param {boolean} ok @param {string} text */
 function badge(el, ok, text) {
   el.textContent = text;
   el.className = `badge ${ok ? 'ok' : 'bad'}`;
@@ -78,8 +83,8 @@ $('save').addEventListener('click', async () => {
   });
   engine = res.engine;
   renderEngine();
-  $('saved').style.opacity = 1;
-  setTimeout(() => ($('saved').style.opacity = 0), 1500);
+  $('saved').style.opacity = '1';
+  setTimeout(() => ($('saved').style.opacity = '0'), 1500);
 });
 
 load();

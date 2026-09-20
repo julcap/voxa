@@ -71,11 +71,11 @@ async function toWav(blob) {
   return new Blob([header, pcm]).arrayBuffer();
 }
 
-window.voxa.onRecCommand(({ cmd, discard }) => {
-  if (cmd === 'start') {
+window.voxa.onRecCommand((msg) => {
+  if (msg.cmd === 'start') {
     starting = start();
     starting.catch((err) => window.voxa.sendRecError(err.message));
-  } else if (cmd === 'stop') {
-    stop(discard);
+  } else if (msg.cmd === 'stop') {
+    stop(msg.discard);
   }
 });
