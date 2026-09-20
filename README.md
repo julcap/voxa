@@ -37,8 +37,9 @@ X11 only for now (`xdotool` required). Wayland is on the roadmap.
 ## How it's laid out
 
 ```
-src/main/index.js     tray, windows, dictation pipeline (press → record → STT → clean → insert)
+src/main/index.js     tray, windows, wires the session to STT → clean → insert
 src/main/hotkey.js    push-to-talk state machine + global key hook (uiohook-napi)
+src/main/session.js   dictation state machine (idle → recording → processing) with watchdogs; Electron-free, unit tested
 src/main/stt.js       whisper-server process manager + client (local, model kept warm)
 src/main/net.js       loopback-only fetch guard (the "data stays local" enforcement)
 src/main/models.js    open-weight model catalog (whisper GGML + Silero VAD)
@@ -51,7 +52,8 @@ src/renderer/         recorder (hidden; mic → 16 kHz WAV), overlay pill, setti
 ## Test
 
 ```sh
-npm test                                      # unit tests (hotkeys, cleanup, loopback guard, mock local LLM)
+npm test                                      # unit tests (hotkeys, session state machine, per-language cleanup, clipboard insert, loopback guard, mock local LLM)
+npm run typecheck                             # tsc over the JS sources (JSDoc types in src/types.d.ts); no build step
 node scripts/e2e.js turbo                     # macOS: `say` speech → whisper-server → cleanup, incl. silence check
 npx electron scripts/selftest-recorder.js     # real recorder code → WAV → whisper, no mic needed
 ```
