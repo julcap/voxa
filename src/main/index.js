@@ -4,7 +4,8 @@ const path = require('path');
 const settingsStore = require('./settings');
 const { HotkeyMatcher, startGlobalHook, namesToCodes, PRESETS } = require('./hotkey');
 const { createBackend, engineStatus, dictionaryPrompt } = require('./stt');
-const { STT_MODELS } = require('./models');
+const { STT_MODELS, VAD_MODEL } = require('./models');
+const { ensureModel } = require('./download');
 const { isLoopbackUrl } = require('./net');
 const { clean } = require('./cleanup');
 const { insertText } = require('./inject');
@@ -120,6 +121,31 @@ ipcMain.handle('settings:save', (_e, incoming) => {
   if (sttChanged) startEngine();
   return { settings, engine: engineStatus(settings) };
 });
+
+// One-time model download, started only by an explicit click in Settings. The one
+// permitted outbound request in the app (see download.js / net.js).
+/** @type {AbortController | null} */
+let downloading = null;
+
+ipcMain.handle('models:download', async (e, name) => {
+  const model = STT_MODELS[name];
+  if (!model) throw new Error(`Unknown model "${name}"`);
+  if (downloading) throw new Error('A download is already running');
+  const ctrl = (downloading = new AbortController());
+  try {
+    for (const m of [VAD_MODEL, model]) {
+      await ensureModel(m, {
+        signal: ctrl.signal,
+        onProgress: (p) => !e.sender.isDestroyed() && e.sender.send('models:progress', { file: m.file, ...p }),
+      });
+    }
+  } finally {
+    downloading = null;
+  }
+  if (name === settings.stt.model) startEngine();
+  return engineStatus(settings);
+});
+ipcMain.on('models:cancel', () => downloading?.abort());
 
 // ---------- speech engine ----------
 

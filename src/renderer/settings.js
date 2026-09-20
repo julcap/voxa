@@ -23,17 +23,50 @@ function badge(el, ok, text) {
   el.className = `badge ${ok ? 'ok' : 'bad'}`;
 }
 
+let downloadingNow = false;
+
 function renderEngine() {
   badge($('binStatus'), !!engine.binary, engine.binary ? 'found' : 'not found');
   $('binHelp').innerHTML = engine.binary
     ? `<code>${engine.binary}</code>`
-    : 'Install whisper.cpp: <code>brew install whisper-cpp</code> (Mac) — Windows/Linux builds ship with the release installers.';
+    : 'Packaged releases bundle the engine. From source: <code>npm run build:engine</code>, or <code>brew install whisper-cpp</code> on macOS.';
   const name = $('model').value;
-  const have = engine.models[name];
+  const have = engine.models[name] && engine.vad;
   $('modelHelp').innerHTML = have
     ? `${models[name].note} — <span class="badge ok">downloaded</span>`
-    : `${models[name].note} — <span class="badge bad">missing</span> Run <code>npm run model -- ${name}</code>`;
+    : `${models[name].note} — <span class="badge bad">not downloaded</span>`;
+  $('dlRow').hidden = have && !downloadingNow;
+  $('download').hidden = downloadingNow;
+  $('cancelDownload').hidden = !downloadingNow;
+  $('model').disabled = downloadingNow;
 }
+
+/** @param {number} bytes */
+const mb = (bytes) => `${(bytes / 1048576).toFixed(0)} MB`;
+
+window.voxa.onDownloadProgress(({ file, received, total }) => {
+  $('dlBar').hidden = false;
+  $('dlBar').max = total || 1;
+  $('dlBar').value = total ? received : 0;
+  $('dlText').textContent = `Downloading ${file}: ${mb(received)}${total ? ` of ${mb(total)}` : ''}`;
+});
+
+$('download').addEventListener('click', async () => {
+  downloadingNow = true;
+  $('dlText').textContent = 'Starting download…';
+  renderEngine();
+  try {
+    engine = await window.voxa.downloadModel($('model').value);
+    $('dlText').textContent = '';
+  } catch (err) {
+    $('dlText').textContent = /abort/i.test(err.message) ? 'Download cancelled.' : `Download failed: ${err.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')}`;
+  } finally {
+    downloadingNow = false;
+    $('dlBar').hidden = true;
+    renderEngine();
+  }
+});
+$('cancelDownload').addEventListener('click', () => window.voxa.cancelDownload());
 
 function syncCleanupUi() {
   $('llmBox').hidden = $('cleanupMode').value !== 'local-llm';

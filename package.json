@@ -15,6 +15,7 @@
   "scripts": {
     "start": "electron .",
     "model": "node scripts/download-model.js",
+    "build:engine": "bash scripts/build-whisper-server.sh",
     "test": "node --test test/*.test.js",
     "typecheck": "tsc -p ."
   },

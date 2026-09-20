@@ -21,13 +21,14 @@ function isExecutable(p) {
   }
 }
 
-// Order: explicit setting → env → bundled with the app → PATH / Homebrew.
+// Order: explicit setting → env → bundled with the app → built from source (build/bin) → PATH / Homebrew.
 function findBinary(explicit) {
   const dirs = (process.env.PATH || '').split(path.delimiter).concat(['/opt/homebrew/bin', '/usr/local/bin']);
   const candidates = [
     explicit,
     process.env.WHISPER_SERVER,
     process.resourcesPath && path.join(process.resourcesPath, 'bin', exe),
+    path.join(__dirname, '..', '..', 'build', 'bin', exe),
     ...dirs.map((d) => path.join(d, exe)),
   ].filter(Boolean);
   return candidates.find(isExecutable) || null;
@@ -79,8 +80,8 @@ class WhisperServer extends EventEmitter {
 
   async #launch() {
     const { binary, model, vad, threads = 4 } = this.opts;
-    if (!binary) throw new Error('whisper-server not found. Install whisper.cpp (brew install whisper-cpp) — see README.');
-    if (!fs.existsSync(model)) throw new Error(`Speech model missing: ${model}. Run "npm run model".`);
+    if (!binary) throw new Error('whisper-server not found. Packaged releases bundle it; from source, run "npm run build:engine" or install whisper.cpp (brew install whisper-cpp).');
+    if (!fs.existsSync(model)) throw new Error(`Speech model missing: ${model}. Download it in Settings (or run "npm run model").`);
 
     this.port = await freePort();
     const args = ['-m', model, '--host', '127.0.0.1', '--port', String(this.port), '-nt', '-t', String(threads)];

@@ -38,6 +38,9 @@ interface SttBackend {
 
 type EngineStatus ={ binary: string | null; models: Record<string, boolean>; vad: boolean };
 
+// Model download progress; total is 0 when the server didn't say.
+type DownloadProgress = { received: number; total: number };
+
 // The overlay pill's states.
 type Status = 'idle' | 'listening' | 'processing' | 'done' | 'error';
 
@@ -53,6 +56,10 @@ interface VoxaApi {
   onStatus(cb: (msg: { status: Status; message: string }) => void): void;
   getSettings(): Promise<{ settings: Settings; presets: Record<string, string[]>; models: Record<string, SttModel>; engine: EngineStatus }>;
   saveSettings(s: Omit<Settings, never>): Promise<{ settings: Settings; engine: EngineStatus }>;
+  /** Downloads the named model (and the VAD model if missing). Rejects if cancelled or failed. */
+  downloadModel(name: string): Promise<EngineStatus>;
+  cancelDownload(): void;
+  onDownloadProgress(cb: (msg: DownloadProgress & { file: string }) => void): void;
 }
 
 interface Window {

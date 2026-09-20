@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ## [Unreleased]
 
 ### Added
+- Model download from the Settings window (progress, cancel), replacing the developer-only `npm run model` for normal use. Downloads are restricted to Hugging Face over HTTPS, redirects are checked, and the file's checksum is verified.
+- `npm run build:engine`: builds a portable, CPU-only `whisper-server` (pinned whisper.cpp v1.9.4) into `build/bin`, which the app finds automatically. This is the binary packages will bundle.
 - `SttBackend` interface and a `createBackend()` factory, so the speech engine can be swapped without touching the dictation pipeline.
 - MIT license, contributing guide, code of conduct, security policy, issue and PR templates, CI workflow.
 - `tsc` type checking over the JS sources (`npm run typecheck`).

@@ -18,16 +18,17 @@ Audio, transcripts, and settings never leave your machine. There are no API keys
 - **Speech-to-text:** [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (`whisper-server`) runs as a child process bound to `127.0.0.1` on a random port, with the model kept warm in memory.
 - **Cleanup:** local rules by default; optionally a local LLM (Ollama / llama.cpp) for self-corrections and tone.
 - **Enforced in code, not just by convention:** every request the app makes goes through `localFetch`, which rejects non-loopback hosts (and refuses redirects). Renderer windows have a network filter that cancels any non-loopback http(s)/ws(s) request. Both are unit tested.
-- The only network use is a **one-time download of open model weights** from Hugging Face (`npm run model`) — no user data is sent. For air-gapped machines, copy the `.bin` files into the models folder by hand.
+- The only network use is a **one-time download of open model weights** from Hugging Face, started by you (the Download button in Settings, or `npm run model`). It is a plain GET that sends no user data, and the code only allows `https` requests to Hugging Face hosts, checks every redirect, and verifies the file's checksum. For air-gapped machines, copy the `.bin` files into the models folder by hand.
 
 ## Run
 
 ```sh
 nvm use                      # Node 22+ (.nvmrc)
-brew install whisper-cpp     # macOS dev; Win/Linux binaries will be bundled in releases
 npm install
-npm run model -- turbo       # ~570 MB, best accuracy. Also: small (~190 MB), base (~60 MB)
-npm start
+npm run build:engine        # builds whisper-server into build/bin (needs git, cmake, a C++ compiler)
+                             #   or on macOS instead: brew install whisper-cpp
+npm start                    # then pick and download a model in Settings, which opens on first run
+                             #   (or: npm run model -- turbo, ~570 MB; also small ~190 MB, base ~60 MB)
 ```
 
 Click into any text field, **hold Right Cmd** (Mac) / **Right Ctrl** (Win/Linux), speak, and release.
@@ -41,7 +42,7 @@ Settings → Cleanup → *Local LLM*. With Ollama running: `ollama pull qwen2.5:
 Grant **Microphone** and **Accessibility** to the app that launches it (Terminal / iTerm / Electron in dev). The tray tooltip says "waiting for Accessibility permission" until it's granted; no restart needed.
 
 ### Linux
-Prototype support only: X11 sessions, with `whisper-server` and `xdotool` installed separately (no Linux binaries are bundled yet). Wayland hotkeys and insertion, a bundled engine and AppImage/deb packaging are planned in [docs/LINUX.md](docs/LINUX.md). On stock GNOME the tray icon needs the AppIndicator extension.
+Prototype support only: X11 sessions, with `xdotool` installed separately. Build the speech engine with `npm run build:engine` (on Debian/Ubuntu: `sudo apt install build-essential cmake git xdotool`). Wayland hotkeys and insertion, a bundled engine and AppImage/deb packaging are planned in [docs/LINUX.md](docs/LINUX.md). On stock GNOME the tray icon needs the AppIndicator extension.
 
 ## How it's laid out
 
@@ -52,6 +53,7 @@ src/main/session.js   dictation state machine (idle → recording → processing
 src/main/stt.js       speech engine behind the SttBackend interface; WhisperServer = whisper-server process manager + client (local, model kept warm)
 src/main/net.js       loopback-only fetch guard (the "data stays local" enforcement)
 src/main/models.js    open-weight model catalog (whisper GGML + Silero VAD)
+src/main/download.js  one-time model download: Hugging Face only, redirects checked, checksum verified
 src/main/paths.js     Electron-free user-data / models folder lookup (shared with scripts)
 src/main/wav.js       16-bit mono WAV encoder
 src/main/cleanup.js   rule-based cleanup, optional local-LLM pass, snippets

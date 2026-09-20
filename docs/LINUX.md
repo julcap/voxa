@@ -1,6 +1,6 @@
 # Linux plan (Electron app)
 
-Written 2026-09-21. Status: plan only, nothing implemented. The Mac app is a separate native project ([julcap/voxa-mac](https://github.com/julcap/voxa-mac)); this Electron app is the cross-platform build, so Linux is where it needs to be finished.
+Written 2026-09-21. Status: plan, with the STT interface, engine build and model download in place (see below); nothing Linux-specific is tested yet. The Mac app is a separate native project ([julcap/voxa-mac](https://github.com/julcap/voxa-mac)); this Electron app is the cross-platform build, so Linux is where it needs to be finished.
 
 ## What "no external servers" means here
 
@@ -75,6 +75,8 @@ Default stays **rules only**. For the optional LLM pass, use an in-process llama
 The three bugs found in the v0.1 review (the `busy` lock-up, language-blind filler removal, the overlay flash race) affected every platform and were fixed before L1 (**done 2026-09-21**): the state logic now lives in `src/main/session.js` with watchdogs, and cleanup rules are per language using the language Whisper detects.
 
 **L1, first half done (2026-09-21):** `SttBackend` (in `src/types.d.ts`) is the contract `index.js` depends on, and `createBackend()` in `stt.js` is the one place that picks the engine. `WhisperServer` is the only implementation. The interface still takes a WAV `Buffer`; if the ONNX engine wants raw Float32, change it when L0 shows what it needs. Remaining for L1: the in-process engine itself, which is blocked on L0.
+
+**Packaging groundwork, done 2026-09-21:** the app no longer needs a separately installed engine or a developer command to get a model. `npm run build:engine` (`scripts/build-whisper-server.sh`) builds a portable static CPU-only `whisper-server` into `build/bin`, which `findBinary()` checks after `resources/bin`. Settings has a Download button backed by `src/main/download.js`. Verified on macOS (build, self-contained binary, end-to-end transcription); the Linux branch of the build script (static libstdc++) and the download UI in a real window are **not yet tested on Linux**. Still to do for a release: electron-builder config bundling the binary into `resources/bin`, AppImage/deb targets, a CI release workflow that builds the engine per arch (x64 and arm64 build natively on their own runners).
 
 ## TypeScript
 

@@ -11,4 +11,7 @@ contextBridge.exposeInMainWorld('voxa', {
   // settings
   getSettings: () => ipcRenderer.invoke('settings:get'),
   saveSettings: (s) => ipcRenderer.invoke('settings:save', s),
+  downloadModel: (name) => ipcRenderer.invoke('models:download', name),
+  cancelDownload: () => ipcRenderer.send('models:cancel'),
+  onDownloadProgress: (cb) => ipcRenderer.on('models:progress', (_e, msg) => cb(msg)),
 });

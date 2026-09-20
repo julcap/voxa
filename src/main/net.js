@@ -15,6 +15,18 @@ function isLoopbackUrl(url) {
   }
 }
 
+// The single non-loopback exception: downloading open model weights from Hugging Face
+// (and the CDN hosts it redirects to). HTTPS only, and only used by download.js.
+function isModelHostUrl(url) {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== 'https:') return false;
+    return ['huggingface.co', 'hf.co'].some((d) => u.hostname === d || u.hostname.endsWith(`.${d}`));
+  } catch {
+    return false;
+  }
+}
+
 function assertLoopback(url) {
   if (!isLoopbackUrl(url)) {
     throw new Error(`Blocked non-local request to ${url}. Voxa only talks to this machine.`);
@@ -27,4 +39,4 @@ async function localFetch(url, opts = {}) {
   return fetch(url, { ...opts, redirect: 'error' });
 }
 
-module.exports = { isLoopbackUrl, assertLoopback, localFetch };
+module.exports = { isLoopbackUrl, isModelHostUrl, assertLoopback, localFetch };

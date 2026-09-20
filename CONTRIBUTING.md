@@ -4,7 +4,7 @@ Thanks for your interest. Voxa is small and early, so the best first step is to 
 
 ## The one rule: nothing leaves the device
 
-Audio, transcripts and settings must never be sent anywhere. No cloud speech or LLM services, accounts, telemetry or crash reporting. Every network request goes through `localFetch` in [src/main/net.js](src/main/net.js), which only allows loopback hosts. The only permitted outbound use is the one-time download of open model weights. Pull requests that add other network access will not be merged.
+Audio, transcripts and settings must never be sent anywhere. No cloud speech or LLM services, accounts, telemetry or crash reporting. Every network request goes through `localFetch` in [src/main/net.js](src/main/net.js), which only allows loopback hosts. The only permitted outbound use is the one-time download of open model weights in [src/main/download.js](src/main/download.js), which is restricted to Hugging Face over HTTPS. Pull requests that add other network access will not be merged.
 
 ## Development setup
 
@@ -15,11 +15,12 @@ git clone https://github.com/julcap/voxa.git
 cd voxa
 nvm use
 npm install
-npm run model -- base     # small model, enough for development
+npm run build:engine      # builds whisper-server; needs git, cmake and a C++ compiler
+npm run model -- base     # small model, enough for development (or download one in Settings)
 npm start
 ```
 
-You also need a `whisper-server` binary from [whisper.cpp](https://github.com/ggml-org/whisper.cpp) (`brew install whisper-cpp` on macOS). See the [README](README.md) for platform notes.
+On macOS you can `brew install whisper-cpp` instead of building the engine. See the [README](README.md) for platform notes.
 
 ## Before you open a pull request
 
