@@ -23,7 +23,7 @@
     "uiohook-napi": "^1.5.5"
   },
   "devDependencies": {
-    "@types/node": "^26.6.3",
+    "@types/node": "^26.6.6",
     "electron": "^44.4.3",
     "typescript": "^5.9.3"
   }
